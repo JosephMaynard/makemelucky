@@ -1060,6 +1060,136 @@ p + p {
 	}
 }
 
+/* --- Bauble Band (house ad, top of the content) --- */
+
+.bauble-ad {
+	position: relative;
+	z-index: 1;
+	max-width: 780px;
+	margin: 30px auto;
+}
+.bauble-ad-link {
+	display: grid;
+	grid-template-columns: 1fr 250px;
+	align-items: center;
+	gap: 8px 24px;
+	padding: 30px 26px 30px 36px;
+	border-radius: 22px;
+	text-decoration: none;
+	color: var(--text);
+	background:
+		radial-gradient(circle at 82% 45%, rgba(233, 178, 60, 0.22), transparent 55%),
+		linear-gradient(160deg, #173a1f, #0a1d0e 70%);
+	border: 1.5px solid rgba(201, 169, 89, 0.55);
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+	transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.bauble-ad-link:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 26px rgba(240, 212, 136, 0.2);
+}
+.bauble-ad-link:focus-visible {
+	outline: 3px solid var(--gold-bright);
+	outline-offset: 4px;
+}
+.bauble-ad-text {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.bauble-ad-kicker {
+	font-size: 12.5px;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #e9b23c;
+}
+.bauble-ad-title {
+	font-size: clamp(36px, 6vw, 54px);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	color: #fbf3e0;
+}
+.bauble-ad-line {
+	font-size: 19px;
+	font-weight: 700;
+	color: var(--gold-bright);
+}
+.bauble-ad-body {
+	font-size: 15px;
+	color: var(--text-dim);
+}
+.bauble-ad-cta {
+	align-self: flex-start;
+	margin-top: 8px;
+	padding: 10px 18px;
+	border-radius: 999px;
+	font-size: 14.5px;
+	font-weight: 700;
+	color: #2a1a00;
+	background: linear-gradient(180deg, #f6d77e, #d9a636);
+	box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.bauble-ad-art {
+	display: block;
+	width: 100%;
+	height: auto;
+	filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+	transition: transform 0.3s ease;
+	transform-origin: 50% 8%;
+}
+.bauble-ad-link:hover .bauble-ad-art {
+	transform: rotate(-4deg);
+}
+@media (max-width: 600px) {
+	.bauble-ad {
+		margin: 18px 14px;
+	}
+	.bauble-ad-link {
+		grid-template-columns: 1fr 110px;
+		padding: 22px 16px 22px 22px;
+		border-radius: 16px;
+		gap: 8px 12px;
+		align-items: start;
+	}
+	/* name and line beside the bauble, the rest full width beneath */
+	.bauble-ad-text {
+		display: contents;
+	}
+	.bauble-ad-kicker,
+	.bauble-ad-title,
+	.bauble-ad-line {
+		grid-column: 1;
+	}
+	.bauble-ad-art {
+		grid-column: 2;
+		grid-row: 1 / span 3;
+		align-self: center;
+	}
+	.bauble-ad-line {
+		font-size: 17px;
+	}
+	.bauble-ad-body,
+	.bauble-ad-cta {
+		grid-column: 1 / -1;
+	}
+	.bauble-ad-cta {
+		justify-self: start;
+		margin-top: 4px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.bauble-ad-link,
+	.bauble-ad-art {
+		transition: none;
+	}
+	.bauble-ad-link:hover,
+	.bauble-ad-link:hover .bauble-ad-art {
+		transform: none;
+	}
+}
+
 /* --- Promo cards --- */
 
 .promo-grid {

@@ -44,7 +44,7 @@ export function initAnalytics(): void {
 			unlisten();
 			for (const [event, props] of queued.splice(0)) ph.capture(event, props);
 			for (const [err, props] of earlyErrors.splice(0)) ph.captureException(err, props);
-			observeSectionViews(['luck-numbers', 'lucky-charms', 'collected-luck', 'luck-dossier', 'more-projects']);
+			observeSectionViews(['bauble-ad', 'luck-numbers', 'lucky-charms', 'collected-luck', 'luck-dossier', 'more-projects']);
 			observePromoClicks();
 		})
 		.catch(() => {
@@ -91,16 +91,20 @@ export function observeSectionViews(ids: string[]): void {
 	}
 }
 
-// `project_clicked` for the "More from the maker" cards. The click navigates
-// away, so the event goes out as a beacon rather than waiting in the batch.
+// `project_clicked` for the "More from the maker" cards and the Bauble Band
+// banner. The click navigates away, so the event goes out as a beacon rather
+// than waiting in the batch. `project` is the host plus any path, since two
+// apps share humbacker.com (bauble-band lives at /bauble-band/).
 function observePromoClicks(): void {
-	for (const a of document.querySelectorAll<HTMLAnchorElement>('.promo-card')) {
+	for (const a of document.querySelectorAll<HTMLAnchorElement>('.promo-card, .bauble-ad-link')) {
 		a.addEventListener('click', () => {
 			let project = a.hostname;
 			try {
-				project = new URL(a.href).hostname.replace(/^www\./, '');
+				const url = new URL(a.href);
+				project = url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/+$/, '');
 			} catch { /* keep the raw hostname */ }
-			track('project_clicked', { project }, { beacon: true });
+			const placement = a.classList.contains('bauble-ad-link') ? 'banner' : 'card';
+			track('project_clicked', { project, placement }, { beacon: true });
 		});
 	}
 }
