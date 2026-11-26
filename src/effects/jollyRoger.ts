@@ -10,6 +10,7 @@
 // the reveal is timed to land exactly on that cut.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave, disposeObject, precompileWith } from './helpers';
 import type { EffectContext } from '../types';
@@ -131,7 +132,7 @@ function jollyRogerTexture() {
 	ctx.textBaseline = 'middle';
 	ctx.font = '68px Georgia, serif';
 	ctx.fillText('☠', 80, 56);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }

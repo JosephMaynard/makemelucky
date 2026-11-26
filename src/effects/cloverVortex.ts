@@ -3,6 +3,7 @@
 // the button decodes the lot into one giant glowing clover.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand, pick } from '../core/anim';
 import { dimLights, flashPulse, shockwave } from './helpers';
 import { luckyWord } from './luckyWord';
@@ -23,7 +24,7 @@ function codeGlyphs(): THREE.CanvasTexture[] {
 		c.textBaseline = 'middle';
 		c.font = 'bold 46px monospace';
 		c.fillText(g, 32, 34);
-		return new THREE.CanvasTexture(cv);
+		return canvasTexture(cv);
 	});
 	return glyphTexCache;
 }

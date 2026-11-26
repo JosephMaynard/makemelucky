@@ -14,6 +14,7 @@
 // that way, and a cast figure needs no fur, whiskers or texture work to read.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave } from './helpers';
 import { luckyWord } from './luckyWord';
@@ -133,7 +134,7 @@ function pixelStarTexture(): THREE.CanvasTexture {
 	for (let y = 0; y < P; y++) {
 		for (let x = 0; x < P; x++) if (on[y][x]) c.fillRect(x, y, 1, 1);
 	}
-	pixelTex = new THREE.CanvasTexture(cv);
+	pixelTex = canvasTexture(cv);
 	pixelTex.magFilter = THREE.NearestFilter; // keep the edges square
 	pixelTex.minFilter = THREE.NearestFilter;
 	pixelTex.colorSpace = THREE.SRGBColorSpace;
@@ -163,7 +164,7 @@ function petalTexture(): THREE.CanvasTexture {
 	c.beginPath();
 	c.ellipse(S / 2, S * 0.99, S * 0.14, S * 0.13, 0, 0, Math.PI * 2);
 	c.fill();
-	petalTex = new THREE.CanvasTexture(cv);
+	petalTex = canvasTexture(cv);
 	petalTex.colorSpace = THREE.SRGBColorSpace;
 	return petalTex;
 }
@@ -342,7 +343,7 @@ function ofudaTexture(glyph: string): THREE.CanvasTexture {
 	c.fillStyle = '#f6ead0';
 	c.font = "700 30px 'Hiragino Mincho ProN', 'Yu Mincho', serif";
 	c.fillText('印', W / 2, H - 68);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
 	ofudaTex[glyph] = tex;
@@ -361,7 +362,7 @@ function confettiTexture(): THREE.CanvasTexture {
 	c.fillRect(S * 0.28, S * 0.06, S * 0.44, S * 0.88);
 	c.fillStyle = 'rgba(0,0,0,0.28)'; // the fold
 	c.fillRect(S * 0.28, S * 0.06, S * 0.16, S * 0.88);
-	confettiTex = new THREE.CanvasTexture(cv);
+	confettiTex = canvasTexture(cv);
 	confettiTex.colorSpace = THREE.SRGBColorSpace;
 	return confettiTex;
 }
@@ -395,7 +396,7 @@ function speedLinesTexture(): THREE.CanvasTexture {
 		c.fill();
 		c.restore();
 	}
-	linesTex = new THREE.CanvasTexture(cv);
+	linesTex = canvasTexture(cv);
 	linesTex.colorSpace = THREE.SRGBColorSpace;
 	return linesTex;
 }
@@ -418,7 +419,7 @@ function kanjiFlashTexture(glyph: string): THREE.CanvasTexture {
 	c.strokeText(glyph, S / 2, S / 2 + 12);
 	c.fillStyle = '#fff2d8';
 	c.fillText(glyph, S / 2, S / 2 + 12);
-	kanjiTex[glyph] = new THREE.CanvasTexture(cv);
+	kanjiTex[glyph] = canvasTexture(cv);
 	kanjiTex[glyph]!.colorSpace = THREE.SRGBColorSpace;
 	return kanjiTex[glyph]!;
 }

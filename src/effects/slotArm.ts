@@ -3,6 +3,7 @@
 // ratchets to a stop on TRIPLE JACKPOT — dings, coins and a shockwave.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay } from '../core/anim';
 import { dimLights, flashPulse, shockwave, disposeObject } from './helpers';
 
@@ -55,7 +56,7 @@ function reelWindowTexture(): THREE.CanvasTexture {
 		c.arc(x, y, 6, 0, Math.PI * 2);
 		c.fill();
 	}
-	reelWinTexCache = new THREE.CanvasTexture(cv);
+	reelWinTexCache = canvasTexture(cv);
 	return reelWinTexCache;
 }
 import type { EffectContext } from '../types';

@@ -37,6 +37,7 @@
 // is the right look for low-poly anyway.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tween, delay, rand, pick, nextFrame } from '../core/anim';
 import { dimLights, flashPulse, disposeObject } from './helpers';
@@ -538,7 +539,7 @@ function stoneBlocks(): THREE.CanvasTexture {
 			c.stroke();
 		}
 	}
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
 	stoneBlocksTex = tex;
@@ -562,7 +563,7 @@ function bannerTexture(bg: string): THREE.CanvasTexture {
 	c.textBaseline = 'middle';
 	c.font = '34px Georgia, serif';
 	c.fillText('☘', 32, 58);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }

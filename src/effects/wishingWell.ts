@@ -11,6 +11,7 @@
 // so it stays on screen on a phone.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse } from './helpers';
 import { backdropWipe } from '../gfx/quiltWipe';
@@ -72,7 +73,7 @@ function bubbleTexture(): THREE.CanvasTexture {
 	c.arc(C * 1.3, C * 1.36, C * 0.16, 0, Math.PI * 2);
 	c.fill();
 
-	bubbleTex = new THREE.CanvasTexture(cv);
+	bubbleTex = canvasTexture(cv);
 	bubbleTex.colorSpace = THREE.SRGBColorSpace;
 	return bubbleTex;
 }

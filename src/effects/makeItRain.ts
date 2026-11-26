@@ -4,6 +4,7 @@
 // erupting dead centre with a coin geyser. It's raining luck, heavily.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse } from './helpers';
 import type { EffectContext } from '../types';
@@ -51,7 +52,7 @@ function billTexture(bg = '#cfeccb', ink = '#2f7d4f', glyphInk = '#1f6b3f') {
 	ctx.fillText('7', 222, 33);
 	ctx.fillText('7', 34, 95);
 	ctx.fillText('7', 222, 95);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }

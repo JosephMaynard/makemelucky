@@ -16,6 +16,7 @@
 // without borrowing anything that belongs to it.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave, disposeObject } from './helpers';
 import { luckyWord } from './luckyWord';
@@ -126,7 +127,7 @@ function fanTexture() {
 	ctx.beginPath();
 	ctx.arc(128, 240, 212, Math.PI * 1.16, Math.PI * 1.84);
 	ctx.stroke();
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }

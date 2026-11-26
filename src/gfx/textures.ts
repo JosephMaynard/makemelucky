@@ -14,10 +14,42 @@ function makeCanvas(size: number, height = size): HTMLCanvasElement {
 interface ToTextureOptions {
 	srgb?: boolean;
 	repeat?: number;
+	/** Upload a pixel snapshot rather than the canvas itself (see
+	 *  canvasPixels). Only the big opaque surfaces opt out: they have no
+	 *  semi-transparent pixels to spoil, and reading back a 2048px canvas
+	 *  would cost boot time for nothing. */
+	snapshot?: boolean;
 }
 
-function toTexture(canvas: HTMLCanvasElement, { srgb = true, repeat = 1 }: ToTextureOptions = {}): THREE.CanvasTexture {
-	const tex = new THREE.CanvasTexture(canvas);
+/**
+ * A finished 2D canvas as pixel data, for WebGL to upload.
+ *
+ * Safari (macOS and iPadOS) spoils semi-transparent pixels when a canvas
+ * element is handed straight to texImage2D: its canvases are stored
+ * premultiplied on the GPU, and the conversion back to the straight alpha
+ * WebGL asks for leaves scattered texels with wildly wrong colours. On the
+ * big additive glow sprite that read as a fixed field of red, green and black
+ * specks over the whole machine during every flash. getImageData does the
+ * same conversion correctly on the CPU, so uploading its result is clean.
+ * Anything that cannot be read back (no 2D context) falls back to the canvas.
+ */
+export function canvasPixels(canvas: HTMLCanvasElement): ImageData | HTMLCanvasElement {
+	try {
+		return canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height) ?? canvas;
+	} catch {
+		return canvas;
+	}
+}
+
+/** `new THREE.CanvasTexture(canvas)` for a canvas that is finished drawing,
+ *  uploaded as pixels (canvasPixels says why). Do not redraw the canvas
+ *  afterwards expecting the texture to follow: it holds a snapshot. */
+export function canvasTexture(canvas: HTMLCanvasElement): THREE.CanvasTexture {
+	return new THREE.CanvasTexture(canvasPixels(canvas));
+}
+
+function toTexture(canvas: HTMLCanvasElement, { srgb = true, repeat = 1, snapshot = true }: ToTextureOptions = {}): THREE.CanvasTexture {
+	const tex = snapshot ? canvasTexture(canvas) : new THREE.CanvasTexture(canvas);
 	if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 8;
 	if (repeat !== 1) {
@@ -140,9 +172,9 @@ export function createQuiltTextures(size = 512): QuiltTextures {
 	const normal = heightToNormal(height, 1.3, true);
 	const REP = 22;
 	return {
-		map: toTexture(albedo, { repeat: REP }),
-		normalMap: toTexture(normal, { srgb: false, repeat: REP }),
-		roughnessMap: toTexture(rough, { srgb: false, repeat: REP })
+		map: toTexture(albedo, { repeat: REP, snapshot: false }),
+		normalMap: toTexture(normal, { srgb: false, repeat: REP, snapshot: false }),
+		roughnessMap: toTexture(rough, { srgb: false, repeat: REP, snapshot: false })
 	};
 }
 
@@ -551,10 +583,11 @@ export function createMachineFaceTextures(size = 2048): MachineFaceTextures {
 
 	const normal = heightToNormal(height, 2.6);
 	return {
-		map: toTexture(albedo),
-		normalMap: toTexture(normal, { srgb: false }),
-		roughnessMap: toTexture(rough, { srgb: false }),
-		metalnessMap: toTexture(metal, { srgb: false })
+		// opaque but for the disc's edge, which hides under the rim
+		map: toTexture(albedo, { snapshot: false }),
+		normalMap: toTexture(normal, { srgb: false, snapshot: false }),
+		roughnessMap: toTexture(rough, { srgb: false, snapshot: false }),
+		metalnessMap: toTexture(metal, { srgb: false, snapshot: false })
 	};
 }
 
@@ -669,7 +702,7 @@ export function createButtonTextures(size = 1024): ButtonTextures {
 	const sheen = toTexture(sheenCv);
 	sheen.center.set(0.5, 0.5); // rotates about the dome centre
 
-	return { map: toTexture(cap), sheen };
+	return { map: toTexture(cap, { snapshot: false }), sheen };
 }
 
 /* ============================================================

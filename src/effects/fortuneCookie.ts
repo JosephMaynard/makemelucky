@@ -14,6 +14,7 @@
 // press doing nothing.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { tween, delay, rand, pick } from '../core/anim';
 import { dimLights, flashPulse, disposeObject, shockwave } from './helpers';
@@ -98,9 +99,9 @@ function biscuitSurface() {
 	}
 	mapC.getContext('2d')!.putImageData(mi, 0, 0);
 	bumpC.getContext('2d')!.putImageData(bi, 0, 0);
-	const map = new THREE.CanvasTexture(mapC);
+	const map = canvasTexture(mapC);
 	map.colorSpace = THREE.SRGBColorSpace;
-	const bump = new THREE.CanvasTexture(bumpC);
+	const bump = canvasTexture(bumpC);
 	for (const t of [map, bump]) {
 		t.wrapS = t.wrapT = THREE.RepeatWrapping;
 		t.anisotropy = 4;
@@ -216,7 +217,7 @@ function slipTexture(fortune: string, numbers: number[]): THREE.CanvasTexture {
 	const step = 118;
 	numbers.forEach((n, i) => c.fillText(String(n), W / 2 + (i - (numbers.length - 1) / 2) * step, 224));
 
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
 	return tex;

@@ -2,6 +2,7 @@
 // bouncing off the floor and walls, before settling into a jackpot flash.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse } from './helpers';
 import type { EffectContext } from '../types';
@@ -39,7 +40,7 @@ function makeDieMaterials() {
 			ctx.arc(128 + px * 62, 128 + py * 62, 24, 0, Math.PI * 2);
 			ctx.fill();
 		}
-		const tex = new THREE.CanvasTexture(cv);
+		const tex = canvasTexture(cv);
 		tex.colorSpace = THREE.SRGBColorSpace;
 		mats.push(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0 }));
 	}

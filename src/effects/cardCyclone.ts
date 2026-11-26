@@ -2,6 +2,7 @@
 // machine, then five of them snap into a royal flush right in your face.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave } from './helpers';
 import type { EffectContext } from '../types';
@@ -42,7 +43,7 @@ function cardTexture(rank: string, suitKey: string) {
 	ctx.restore();
 	ctx.font = '110px Georgia, serif';
 	ctx.fillText(glyph, 96, 172);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	tex.anisotropy = 4;
 	return tex;

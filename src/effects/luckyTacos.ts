@@ -15,6 +15,7 @@
 // the track owns the whole mix.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave, disposeObject } from './helpers';
 import { luckyWord } from './luckyWord';
@@ -121,7 +122,7 @@ function buildBottle(): THREE.Group {
 	c.fillStyle = '#c23b3b';
 	c.font = 'bold 13px Georgia, serif';
 	c.fillText('SUERTE', 64, 50);
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	const label = new THREE.Mesh(
 		new THREE.CylinderGeometry(0.115, 0.122, 0.2, 16, 1, true),

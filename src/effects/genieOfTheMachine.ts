@@ -6,6 +6,7 @@
 // swallows the whole apparition back down with one satisfied gulp.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
 import { dimLights, flashPulse, shockwave } from './helpers';
 import { luckyWord } from './luckyWord';
@@ -110,7 +111,7 @@ export async function play(ctx: EffectContext): Promise<void> {
 	// keeps a backing INSIDE the outer rim band from every viewport
 	// parented INSIDE machine.group like the portal sky disc — the machine
 	// lives at scene y=-0.32, so scene-space discs sit visibly off-centre
-	const voidMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false });
+	const voidMat = new THREE.MeshBasicMaterial({ map: canvasTexture(cv), transparent: true, depthWrite: false });
 	const voidDisc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 64), voidMat);
 	voidDisc.position.set(0, 0, -0.2);
 	machine.group.add(voidDisc);
@@ -118,7 +119,7 @@ export async function play(ctx: EffectContext): Promise<void> {
 	const cv2 = document.createElement('canvas');
 	cv2.width = cv2.height = 256;
 	sprinkle(cv2.getContext('2d')!, 55);
-	const starMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv2), transparent: true, depthWrite: false });
+	const starMat = new THREE.MeshBasicMaterial({ map: canvasTexture(cv2), transparent: true, depthWrite: false });
 	const starDisc = new THREE.Mesh(new THREE.CircleGeometry(1.3, 64), starMat);
 	starDisc.position.set(0, 0, -0.19);
 	machine.group.add(starDisc);
