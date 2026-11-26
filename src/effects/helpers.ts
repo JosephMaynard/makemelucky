@@ -3,14 +3,9 @@ import { tween } from '../core/anim';
 import type { LuckyScene } from '../core/scene';
 import type { Machine } from '../machine/machine';
 
-/** Expanding additive ring shockwave. */
-export function shockwave(
-	scene: THREE.Scene,
-	position: THREE.Vector3,
-	{ color = 0xbfe8ff, maxScale = 4, duration = 700, z = 0.3 }: { color?: THREE.ColorRepresentation; maxScale?: number; duration?: number; z?: number } = {}
-) {
-	const geo = new THREE.RingGeometry(0.88, 1, 64);
-	const mat = new THREE.MeshBasicMaterial({
+/** The shockwave's material, as its keeper (sharedShaders.ts) builds it too. */
+export function ringMaterial(color: THREE.ColorRepresentation): THREE.MeshBasicMaterial {
+	return new THREE.MeshBasicMaterial({
 		color,
 		transparent: true,
 		opacity: 1,
@@ -18,6 +13,16 @@ export function shockwave(
 		depthWrite: false,
 		side: THREE.DoubleSide
 	});
+}
+
+/** Expanding additive ring shockwave. */
+export function shockwave(
+	scene: THREE.Scene,
+	position: THREE.Vector3,
+	{ color = 0xbfe8ff, maxScale = 4, duration = 700, z = 0.3 }: { color?: THREE.ColorRepresentation; maxScale?: number; duration?: number; z?: number } = {}
+) {
+	const geo = new THREE.RingGeometry(0.88, 1, 64);
+	const mat = ringMaterial(color);
 	const ring = new THREE.Mesh(geo, mat);
 	ring.position.copy(position);
 	ring.position.z = z;
@@ -143,3 +148,4 @@ export async function precompileWith(scene: LuckyScene, guests: THREE.Object3D[]
 		target.dispose();
 	}
 }
+

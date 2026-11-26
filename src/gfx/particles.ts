@@ -77,6 +77,20 @@ const FRAG = /* glsl */ `
 	}
 `;
 
+/** The material every burst draws with. One recipe, so the keeper that holds
+ *  its compiled shader for the whole visit (effects/sharedShaders.ts) is
+ *  guaranteed to match it. */
+export function particleMaterial(texture: THREE.Texture): THREE.ShaderMaterial {
+	return new THREE.ShaderMaterial({
+		uniforms: { uMap: { value: texture }, uScale: { value: 700 } },
+		vertexShader: VERT,
+		fragmentShader: FRAG,
+		transparent: true,
+		depthWrite: false,
+		blending: THREE.AdditiveBlending
+	});
+}
+
 class Burst {
 	scene: THREE.Scene;
 	opts: BurstConfig;
@@ -142,14 +156,7 @@ class Burst {
 		geo.setAttribute('aRot', new THREE.BufferAttribute(this.rots, 1));
 		geo.setAttribute('aColor', new THREE.BufferAttribute(this.cols, 3));
 
-		this.material = new THREE.ShaderMaterial({
-			uniforms: { uMap: { value: texture }, uScale: { value: 700 } },
-			vertexShader: VERT,
-			fragmentShader: FRAG,
-			transparent: true,
-			depthWrite: false,
-			blending: THREE.AdditiveBlending
-		});
+		this.material = particleMaterial(texture);
 
 		this.points = new THREE.Points(geo, this.material);
 		this.points.frustumCulled = false;

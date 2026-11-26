@@ -338,8 +338,6 @@ export class Director {
 	}
 }
 
-/** Run `fn` when the browser has nothing better to do (with a deadline, so a
- *  busy page can't postpone it for ever). Safari has no requestIdleCallback. */
 /** Resolves after the next frame has had a chance to paint (or soon, where nothing paints). */
 function paintedFrame(): Promise<void> {
 	return new Promise((r) => {
@@ -352,7 +350,9 @@ function paintedFrame(): Promise<void> {
 	});
 }
 
-function whenIdle(fn: () => void): void {
+/** Run `fn` when the browser has nothing better to do (with a deadline, so a
+ *  busy page can't postpone it for ever). Safari has no requestIdleCallback. */
+export function whenIdle(fn: () => void): void {
 	if (typeof requestIdleCallback === 'function') requestIdleCallback(() => fn(), { timeout: 4000 });
 	else setTimeout(fn, 800);
 }

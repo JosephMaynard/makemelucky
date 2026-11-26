@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { tween, delay, rand } from '../core/anim';
 import type { EffectContext } from '../types';
+import { wordMaterial } from './wordMaterial';
 
 function textPoints(text: string): [number, number][] {
 	const cv = document.createElement('canvas');
@@ -116,47 +117,7 @@ export async function luckyWord(ctx: EffectContext, opts: LuckyWordOptions = {})
 	geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
 	geo.setAttribute('aAngle', new THREE.BufferAttribute(angles, 1));
-	// PointsMaterial draws every star at one size, bolt upright — a custom
-	// shader lets each mote keep its own size and rotation
-	const mat = new THREE.ShaderMaterial({
-		uniforms: {
-			uMap: { value: sprites.star4 },
-			uOpacity: { value: 0 },
-			uScale: { value: scene.renderer.domElement.height * 0.5 }
-		},
-		vertexShader: /* glsl */ `
-			attribute float aSize;
-			attribute float aAngle;
-			varying vec3 vColor;
-			varying float vAngle;
-			uniform float uScale;
-			void main() {
-				vColor = color;
-				vAngle = aAngle;
-				vec4 mv = modelViewMatrix * vec4(position, 1.0);
-				gl_PointSize = aSize * uScale / -mv.z;
-				gl_Position = projectionMatrix * mv;
-			}
-		`,
-		fragmentShader: /* glsl */ `
-			uniform sampler2D uMap;
-			uniform float uOpacity;
-			varying vec3 vColor;
-			varying float vAngle;
-			void main() {
-				vec2 p = gl_PointCoord - 0.5;
-				float s = sin(vAngle);
-				float c = cos(vAngle);
-				vec4 tex = texture2D(uMap, vec2(c * p.x - s * p.y, s * p.x + c * p.y) + 0.5);
-				gl_FragColor = vec4(vColor * tex.rgb, tex.a * uOpacity);
-			}
-		`,
-		vertexColors: true,
-		transparent: true,
-		blending: THREE.AdditiveBlending,
-		depthWrite: false,
-		depthTest: false
-	});
+	const mat = wordMaterial(sprites.star4, scene.renderer.domElement.height * 0.5);
 	const points = new THREE.Points(geo, mat);
 	points.renderOrder = 9; // the word floats over everything
 	scene.scene.add(points);

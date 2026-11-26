@@ -13,7 +13,8 @@ import {
 	createSkyTexture,
 	createCloudSprite
 } from './gfx/textures';
-import { Director, QUICK_OPENERS } from './effects/director';
+import { Director, QUICK_OPENERS, whenIdle } from './effects/director';
+import { keepSharedShaders } from './effects/sharedShaders';
 import { ScreenPanel } from './ui/screenPanel';
 import { CharmsUI } from './ui/charmsUI';
 import { CollectionUI } from './ui/collectionUI';
@@ -200,6 +201,8 @@ async function boot(): Promise<void> {
 	// warms it instead.
 	if (store.data.soundOn) audio.warm();
 	director.prefetchNext(); // and the first effect's code, soundtrack and set
+	// and the shaders every effect shares, for good (sharedShaders.ts says why)
+	whenIdle(() => void keepSharedShaders(scene, sprites.softDot).catch(() => { /* compiled on demand instead */ }));
 	track('page_loaded', { visits: store.data.visits, luckyness: store.data.luckyness });
 	screen.welcome(store.data.visits > 1, store.data.streak);
 	syncCollectionHint();

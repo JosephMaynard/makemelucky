@@ -21,8 +21,9 @@
 // the mix.
 
 import * as THREE from 'three';
+import { canvasTexture } from '../gfx/textures';
 import { tween, delay, rand } from '../core/anim';
-import { dimLights, flashPulse, shockwave, disposeObject } from './helpers';
+import { dimLights, flashPulse, shockwave, disposeObject, precompileWith } from './helpers';
 import { luckyWord } from './luckyWord';
 import type { EffectContext } from '../types';
 
@@ -75,7 +76,7 @@ function marigoldTexture(): THREE.CanvasTexture {
 	c.beginPath();
 	c.arc(cx, cx, s * 0.09, 0, Math.PI * 2);
 	c.fill();
-	const tex = new THREE.CanvasTexture(cv);
+	const tex = canvasTexture(cv);
 	tex.colorSpace = THREE.SRGBColorSpace;
 	return tex;
 }
@@ -268,6 +269,41 @@ class Dancer {
 	}
 }
 
+// The marigold garland: two swags of PER_SWAG beads and a pendant string.
+const PER_SWAG = 26;
+const PENDANT = 7;
+const BEADS = PER_SWAG * 2 + PENDANT;
+
+/** The garland's mesh, beads not yet placed. Its instanced, per-bead-coloured
+ *  standard material is the one shader in this set the room has never
+ *  compiled before the press: built in play() it froze the first frame for
+ *  0.37 s in a cold Safari (measured 2026-11-26), with the music already
+ *  running. The colour attribute is part of the shader's identity, so it is
+ *  created here, before anything compiles. */
+function buildGarland(): THREE.InstancedMesh {
+	const garland = new THREE.InstancedMesh(
+		new THREE.SphereGeometry(0.06, 10, 8),
+		new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.02 }),
+		BEADS
+	);
+	const white = new THREE.Color(0xffffff);
+	for (let i = 0; i < BEADS; i++) garland.setColorAt(i, white);
+	garland.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+	return garland;
+}
+
+/** Built and compiled in idle time by warm(), taken by play(). */
+let staged: THREE.InstancedMesh | null = null;
+
+/** Off the press path: compile the garland, and bake the gold reflections the
+ *  opening crossfades to (a synchronous render of the whole environment). */
+export function warm(ctx: EffectContext): void {
+	if (staged) return;
+	staged = buildGarland();
+	ctx.scene.envTexture('gold');
+	void precompileWith(ctx.scene, [staged]).catch(() => { /* compiled on demand instead */ });
+}
+
 export async function play(ctx: EffectContext): Promise<void> {
 	const { scene, machine, particles, sprites, haptics } = ctx;
 	const t0 = performance.now();
@@ -317,12 +353,11 @@ export async function play(ctx: EffectContext): Promise<void> {
 	const swagZ = 0.42;
 	const swagY = frameHalfH(swagZ) * 0.92;
 	const swagW = frameHalfW(swagZ) + 0.2;
-	const beadGeo = new THREE.SphereGeometry(0.06, 10, 8);
-	const beadMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.02 });
-	const perSwag = 26;
-	const pendant = 7;
-	const beadCount = perSwag * 2 + pendant;
-	const garland = new THREE.InstancedMesh(beadGeo, beadMat, beadCount);
+	const perSwag = PER_SWAG;
+	const pendant = PENDANT;
+	const beadCount = BEADS;
+	const garland = staged ?? buildGarland();
+	staged = null;
 	const beadHome: THREE.Vector3[] = [];
 	const beadCol = new THREE.Color();
 	{
@@ -350,7 +385,8 @@ export async function play(ctx: EffectContext): Promise<void> {
 			bead(0, swagY + 0.35 - i * 0.13, i % 2 ? MARIGOLD : SAFFRON, i === pendant - 1 ? 1.5 : 1);
 		}
 	}
-	garland.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+	garland.instanceMatrix.needsUpdate = true;
+	garland.instanceColor!.needsUpdate = true;
 	garland.position.y = 1.6; // dropped in from above the frame
 	scene.scene.add(garland);
 
@@ -500,6 +536,7 @@ export async function play(ctx: EffectContext): Promise<void> {
 		move = m;
 		moveT = 0;
 	};
+	const dummy = new THREE.Object3D(); // the sim's scratch transform, reused every frame
 	const stopSim = scene.addUpdatable((dt) => {
 		songT += dt;
 		moveT += dt;
@@ -531,7 +568,6 @@ export async function play(ctx: EffectContext): Promise<void> {
 		// garlands sway with the crowd; the pendant swings a beat behind
 		{
 			const sway = Math.sin((songT * Math.PI) / (BEAT * 2)) * 0.05 * groove;
-			const dummy = new THREE.Object3D();
 			for (let i = 0; i < beadCount; i++) {
 				const h = beadHome[i];
 				const isPendant = i >= perSwag * 2;
