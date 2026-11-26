@@ -140,12 +140,38 @@ export async function precompileWith(scene: LuckyScene, guests: THREE.Object3D[]
 		lend();
 		// the synchronous half gathers lights and starts every compile; the
 		// guests can leave before the links finish in the background
-		const linked = renderer.compileAsync(room, camera);
+		const compiled = renderer.compile(room, camera);
 		reclaim();
-		await linked;
+		await linked(renderer, compiled);
 	} finally {
 		reclaim();
 		target.dispose();
 	}
 }
 
+/**
+ * Resolves once every program in `materials` has finished linking: three's
+ * compileAsync wait, without its crash. compileAsync polls every material in
+ * the room and calls `currentProgram.isReady()` on each, but a material that
+ * is disposed while it waits (a particle burst or shockwave ending, which is
+ * exactly what is on screen when warm() runs straight after an effect) has no
+ * program any more, and the TypeError, thrown from a timer, reached PostHog
+ * from 11 visitors in a fortnight ("Cannot read properties of undefined
+ * (reading 'isReady')"). A disposed material has nothing left to wait for, so
+ * here it just drops out. The wait gives up after 10 s, so a lost context
+ * (whose programs never report ready) cannot keep it polling for ever.
+ */
+function linked(renderer: THREE.WebGLRenderer, materials: Set<THREE.Material>): Promise<void> {
+	const giveUp = performance.now() + 10_000;
+	return new Promise((resolve) => {
+		const check = () => {
+			for (const material of materials) {
+				const program = (renderer.properties.get(material) as { currentProgram?: { isReady(): boolean } }).currentProgram;
+				if (!program || program.isReady()) materials.delete(material);
+			}
+			if (materials.size === 0 || performance.now() > giveUp) resolve();
+			else setTimeout(check, 10);
+		};
+		setTimeout(check, 10);
+	});
+}
