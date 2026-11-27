@@ -194,6 +194,16 @@ export const COLLECTION: Record<string, CollectionCard> = {
 		icon: '🥁',
 		luck: 'Procession luck. Weddings, celebrations, and any occasion with a great many people dancing.'
 	},
+	christmasCracker: {
+		title: 'Christmas Cracker',
+		icon: '🎉',
+		luck: 'Luck for the short end of things. Wishbones, cracker pulls and the last roast potato on the plate.'
+	},
+	snowGlobe: {
+		title: 'Snow Globe',
+		icon: '❄️',
+		luck: 'Luck that settles. For shaken weeks, busy heads and anything that just needs a moment to land.'
+	},
 	gentleGlow: {
 		title: 'Gentle Glow',
 		icon: '🕯️',

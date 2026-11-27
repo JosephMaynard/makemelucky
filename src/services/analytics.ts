@@ -9,6 +9,9 @@ declare const __BUILD__: string; // injected by vite.config.ts define
 type PostHog = typeof import('posthog-js').default;
 
 let posthog: PostHog | null = null;
+/** Properties stamped on every event (the build, the season). */
+// (typeof: effect modules import this file, and the test runner has no build id)
+const superProps: Record<string, unknown> = { build: typeof __BUILD__ === 'undefined' ? 'dev' : __BUILD__ };
 const queued: [string, Record<string, unknown> | undefined][] = [];
 const earlyErrors: [unknown, Record<string, unknown> | undefined][] = [];
 
@@ -39,7 +42,7 @@ export function initAnalytics(): void {
 				disable_session_recording: true,
 				disable_surveys: true
 			});
-			ph.register({ build: __BUILD__ });
+			ph.register(superProps);
 			posthog = ph;
 			unlisten();
 			for (const [event, props] of queued.splice(0)) ph.capture(event, props);
@@ -52,6 +55,12 @@ export function initAnalytics(): void {
 			queued.length = 0; // blocked or offline; nobody is counting today
 			earlyErrors.length = 0;
 		});
+}
+
+/** Stamp a property on every event from now on (and on any still queued). */
+export function registerProps(props: Record<string, unknown>): void {
+	Object.assign(superProps, props);
+	posthog?.register(props);
 }
 
 export function track(event: string, props?: Record<string, unknown>, opts?: { beacon?: boolean }): void {

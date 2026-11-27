@@ -7,7 +7,9 @@ import puppeteer from 'puppeteer-core';
 const [, , prefix = 'v3', fx = '', timesCsv = '0', pressFlag = '', sizeArg = ''] = process.argv;
 const times = timesCsv.split(',').map(Number);
 const [vw, vh] = (sizeArg || '1280x900').split('x').map(Number);
-const url = `http://localhost:5199/${fx ? `?fx=${fx}` : ''}`;
+// SNAP_QUERY adds params (e.g. season=winter), SNAP_PORT picks another dev server
+const query = [fx ? `fx=${fx}` : '', process.env.SNAP_QUERY ?? ''].filter(Boolean).join('&');
+const url = `http://127.0.0.1:${process.env.SNAP_PORT ?? 5199}/${query ? `?${query}` : ''}`;
 
 const browser = await puppeteer.launch({
 	executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',

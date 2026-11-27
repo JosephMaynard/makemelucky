@@ -37,5 +37,7 @@ export const QUIPS: Record<string, readonly [string, string]> = {
 	manekiNeko: ['RAINBOWS:', 'DEPLOYED'],
 	luckyTacos: ['EXTRA SPICY,', 'EXTRA LUCKY'],
 	fairyKingdom: ['BY ROYAL', 'DECREE'],
-	bhangraBaraat: ['BALLE', 'BALLE!']
+	bhangraBaraat: ['BALLE', 'BALLE!'],
+	christmasCracker: ['PAPER HAT', 'MANDATORY'],
+	snowGlobe: ['SHAKEN, NOT', 'STIRRED']
 };

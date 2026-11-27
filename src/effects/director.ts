@@ -3,6 +3,7 @@
 import { shuffle } from '../core/anim';
 import { resetBackdropWipe } from '../gfx/quiltWipe';
 import * as gentleGlow from './gentleGlow';
+import { ALL_SEASONAL, currentSeason, seasonalEffects, type Season } from '../luck/season';
 import type { EffectContext, EffectModule } from '../types';
 
 // Effects are code-split. The bag only needs their NAMES up front and a visitor
@@ -46,8 +47,15 @@ const EFFECTS: Record<string, () => Promise<EffectModule>> = {
 	manekiNeko: () => import('./manekiNeko'),
 	luckyTacos: () => import('./luckyTacos'),
 	fairyKingdom: () => import('./fairyKingdom'),
-	bhangraBaraat: () => import('./bhangraBaraat')
+	bhangraBaraat: () => import('./bhangraBaraat'),
+	// December only (luck/season.ts): registered all year so a collected card
+	// can still be replayed, but only drawn from the bag in season
+	christmasCracker: () => import('./christmasCracker'),
+	snowGlobe: () => import('./snowGlobe')
 };
+
+/** Every effect the director can play, seasonal ones included. */
+export const ALL_EFFECTS: readonly string[] = Object.keys(EFFECTS);
 
 // Effects scored to a standalone track rather than the licensed sprite. Kept
 // here so the director can tell whether an effect's music is ready WITHOUT
@@ -96,11 +104,14 @@ export class Director {
 	 *  Consumed when it plays; the bag carries on where it left off. */
 	queued: string | null;
 	_loaded: Map<string, EffectModule>;
+	/** Seasonal effects in this bag (empty outside their season). */
+	seasonal: readonly string[];
 
-	constructor(ctx: EffectContext) {
+	constructor(ctx: EffectContext, season: Season = currentSeason()) {
 		this.ctx = ctx;
-		this.names = Object.keys(EFFECTS);
-		this.bag = shuffle(this.names);
+		this.seasonal = seasonalEffects(season);
+		this.names = ALL_EFFECTS.filter((n) => !ALL_SEASONAL.includes(n) || this.seasonal.includes(n));
+		this.bag = this._shuffled();
 		this.index = 0;
 		this.last = null;
 		this.running = false;
@@ -120,6 +131,21 @@ export class Director {
 		const at = this.bag.indexOf(want);
 		if (at < 0 || at === this.index) return;
 		[this.bag[this.index], this.bag[at]] = [this.bag[at], this.bag[this.index]];
+	}
+
+	/** A fresh cycle of the bag. In season the seasonal effects are dealt
+	 *  into the first few slots: with forty effects in the bag, someone
+	 *  pressing three times in December would otherwise almost never see
+	 *  the ones made for December. */
+	_shuffled(): string[] {
+		const bag = shuffle(this.names);
+		if (!this.seasonal.length) return bag;
+		const rest = bag.filter((n) => !this.seasonal.includes(n));
+		const early = Math.min(rest.length, 4);
+		for (const name of shuffle(this.seasonal)) {
+			rest.splice(Math.floor(Math.random() * (early + 1)), 0, name);
+		}
+		return rest;
 	}
 
 	/** A name the collection may ask for: in the bag, or gentleGlow. */
@@ -142,7 +168,7 @@ export class Director {
 	 *  bag when it is empty, exactly as _next() would, so the answer is final. */
 	_peek(): string {
 		if (this.index >= this.bag.length) {
-			this.bag = shuffle(this.names);
+			this.bag = this._shuffled();
 			// avoid an immediate repeat across the reshuffle boundary
 			if (this.bag[0] === this.last) {
 				this.bag.push(this.bag.shift()!);
@@ -213,6 +239,8 @@ export class Director {
 			buttonRot: machine.buttonGroup.rotation.clone(),
 			buttonScale: machine.buttonGroup.scale.clone(),
 			buttonParent: machine.buttonGroup.parent,
+			groupScale: machine.group.scale.clone(),
+			backdropParent: machine.backdrop.parent,
 			backdropVisible: machine.backdrop.visible
 		};
 	}
@@ -240,6 +268,9 @@ export class Director {
 		machine.buttonGroup.scale.copy(snap.buttonScale);
 		machine.group.position.copy(snap.groupPos);
 		machine.group.rotation.copy(snap.groupRot);
+		machine.group.scale.copy(snap.groupScale);
+		// the snow globe lifts the wall out of the machine while it shrinks it
+		if (machine.backdrop.parent !== snap.backdropParent) snap.backdropParent?.attach(machine.backdrop);
 		machine.backdrop.visible = snap.backdropVisible;
 		resetBackdropWipe(machine.backdrop);
 		scene.keyLight.intensity = snap.key;

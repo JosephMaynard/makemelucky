@@ -13,7 +13,9 @@ import {
 	createSkyTexture,
 	createCloudSprite
 } from './gfx/textures';
-import { Director, QUICK_OPENERS, whenIdle } from './effects/director';
+import { ALL_EFFECTS, Director, QUICK_OPENERS, whenIdle } from './effects/director';
+import { currentSeason } from './luck/season';
+import type { WinterDecor, DecorChoice } from './gfx/winterDecor';
 import { keepSharedShaders } from './effects/sharedShaders';
 import { ScreenPanel } from './ui/screenPanel';
 import { CharmsUI } from './ui/charmsUI';
@@ -29,7 +31,7 @@ import { initDossier } from './luck/dossier';
 import { AudioService } from './services/audio';
 import { Haptics } from './services/haptics';
 import { WakeLock } from './services/wakeLock';
-import { initAnalytics, track, trackError } from './services/analytics';
+import { initAnalytics, registerProps, track, trackError } from './services/analytics';
 import { dayIndex } from './luck/days';
 import type { EffectContext, TextureBundle } from './types';
 import type { ScreenMessage } from './ui/screenPanel';
@@ -71,6 +73,8 @@ const nextFrame = () =>
 
 async function boot(): Promise<void> {
 	initAnalytics();
+	const season = currentSeason();
+	registerProps({ season: season ?? 'none' });
 
 	const store = new LuckStore();
 	kit.store = store;
@@ -158,11 +162,37 @@ async function boot(): Promise<void> {
 	window.addEventListener('resize', syncParticleScale);
 
 	const ctx: EffectContext = { scene, machine, particles, lightning, sprites, glyphTextures, textures, audio, haptics };
+
+	// December: snow, fairy lights and a hat, dealt fresh each visit. Any of
+	// the four can be pinned from the URL for screenshots (?hat=elf&snow=big).
+	// Its own chunk: the other eleven months never download it.
+	let decor: WinterDecor | null = null;
+	if (season === 'winter') {
+		try {
+			const { WinterDecor, chooseDecor } = await import('./gfx/winterDecor');
+			const dealt = chooseDecor();
+			const q = new URLSearchParams(location.search);
+			for (const k of ['hat', 'hatColour', 'lights', 'twinkle', 'snow'] as const) {
+				const v = q.get(k);
+				if (v) (dealt as unknown as Record<string, string>)[k] = v;
+			}
+			decor = new WinterDecor(scene, machine, sprites, dealt);
+		} catch (err) {
+			// the decor is a garnish; the machine runs without it
+			decor = null;
+			trackError(err, { stage: 'winter_decor' });
+		}
+	}
 	kit.celebrate = celebrateCharms; // the scene is up: charms get the full ceremony from here on
-	const director = new Director(ctx);
+	const director = new Director(ctx, season);
 	// A first-timer's first press gets something short and sweet. The long
-	// epics as an opener lost a quarter of new visitors before the end.
-	if (store.data.luckyness === 0) director.openWith(QUICK_OPENERS);
+	// epics as an opener lost a quarter of new visitors before the end. In
+	// December the two seasonal effects (both short, both on the shared
+	// sprite) take half of those first presses between them.
+	if (store.data.luckyness === 0) {
+		const openers = director.seasonal.length ? [...QUICK_OPENERS, ...Array.from({ length: 5 }, () => director.seasonal).flat()] : QUICK_OPENERS;
+		director.openWith(openers);
+	}
 	// effects hold full frame rate for their whole run, including the delay()
 	// gaps between tweens where particles are still flying
 	scene.busyCheck = () => director.running;
@@ -182,7 +212,7 @@ async function boot(): Promise<void> {
 	if (params.get('fx')) director.forced = params.get('fx');
 	// dev-only: exporting THREE here would pin the whole namespace into the bundle
 	if (import.meta.env.DEV) {
-		window.__mml = { scene, machine, director, particles, lightning, store, ctx, wakeLock, screen, THREE };
+		window.__mml = { scene, machine, director, particles, lightning, store, ctx, wakeLock, screen, decor, THREE };
 	}
 
 	scene.start();
@@ -204,6 +234,13 @@ async function boot(): Promise<void> {
 	// and the shaders every effect shares, for good (sharedShaders.ts says why)
 	whenIdle(() => void keepSharedShaders(scene, sprites.softDot).catch(() => { /* compiled on demand instead */ }));
 	track('page_loaded', { visits: store.data.visits, luckyness: store.data.luckyness });
+	if (decor) {
+		void decor.show(true);
+		const d: DecorChoice = decor.choice;
+		// on every event from here, so presses and plays can be split by decor
+		registerProps({ decor_hat: d.hat, decor_lights: d.lights, decor_snow: d.snow });
+		track('festive_decor', { hat: d.hat, hat_colour: d.hatColour, lights: d.lights, twinkle: d.twinkle, snow: d.snow, reduced_motion: scene.reducedMotion });
+	}
 	screen.welcome(store.data.visits > 1, store.data.streak);
 	syncCollectionHint();
 
@@ -290,12 +327,14 @@ async function boot(): Promise<void> {
 	async function performEffect(via: Record<string, unknown>): Promise<string | null> {
 		wakeLock.hold();
 		let fx: string | null = null;
+		void decor?.hide(); // the room is the effect's for the next while
 		try {
 			// effect_started is the one that survives a visitor leaving mid-show;
 			// effect_played only lands once the performance completes
 			fx = await director.play((name) => track('effect_started', { effect: name, ...via, seq: effectSeq + 1, prev: prevEffect }));
 		} finally {
 			wakeLock.release(4000);
+			void decor?.show();
 		}
 		effectSeq += 1;
 		track('effect_played', { effect: fx, ...via, seq: effectSeq, prev: prevEffect });
@@ -376,6 +415,7 @@ async function boot(): Promise<void> {
 		onDown: () => {
 			charmsUI.hideToast(); // a new press clears the old celebration instantly
 			void machine.pressDown();
+			decor?.jolt();
 			audio.play('button');
 			haptics.vibrate(25);
 		},
@@ -389,7 +429,7 @@ async function boot(): Promise<void> {
 		if (press.busy || director.running) return 'An effect is already running. Patience is lucky too.';
 		// gentleGlow isn't in the bag (it's the reduced-motion stand-in) but it is
 		// a real effect, so the console is allowed to ask for it by name
-		const summonable = [...director.names, 'gentleGlow'];
+		const summonable = [...ALL_EFFECTS, 'gentleGlow'];
 		if (!name) {
 			printEffectList(summonable);
 			return "Pick one: showEffect('rainbow') 🍀";
@@ -434,7 +474,26 @@ async function boot(): Promise<void> {
 		// reduced motion substitutes something from the calm shortlist
 		return fx === name ? `Played ${fx} 🍀` : `Played ${fx} instead — you've asked for reduced motion. 🍀`;
 	};
-	printConsoleBanner([...director.names, 'gentleGlow']);
+	printConsoleBanner([...ALL_EFFECTS, 'gentleGlow']);
+
+	// ---- the hat can be poked. Three pokes in a visit is a hat trick.
+	if (decor) {
+		const festive = decor;
+		let pokes = 0;
+		canvas.addEventListener('pointerdown', (e) => {
+			const r = canvas.getBoundingClientRect();
+			const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+			if (!festive.poke(ndc)) return;
+			pokes += 1;
+			audio.sfx('pop', { gain: 0.5, pitch: 1.3 });
+			haptics.vibrate(12);
+			track('hat_poked', { hat: festive.choice.hat, pokes });
+			if (pokes === 3) {
+				const charm = store.awardSpecial('hatTrick', 'Hat Trick', "Poked the machine's festive hat three times. It has decided to see the funny side.", '🎩');
+				if (charm) celebrateCharms([charm]);
+			}
+		});
+	}
 
 	// ---- mute
 	const muteBtn = document.getElementById('mute-button')!;

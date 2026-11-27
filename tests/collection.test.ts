@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { COLLECTION, COLLECTION_SIZE, collectionCharm } from '../src/luck/collectionData';
-import { Director, QUICK_OPENERS } from '../src/effects/director';
+import { ALL_EFFECTS, Director, QUICK_OPENERS } from '../src/effects/director';
 import { LuckStore } from '../src/luck/store';
 import type { EffectContext } from '../src/types';
 
@@ -12,9 +12,8 @@ const KEY = 'luckStore';
 const readSaved = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
 
 describe('COLLECTION (one card per effect)', () => {
-	it('covers every effect in the bag plus gentleGlow, and nothing else', () => {
-		const director = new Director(dummyCtx);
-		const expected = [...director.names, 'gentleGlow'].sort();
+	it('covers every effect the director knows (seasonal ones too) plus gentleGlow, and nothing else', () => {
+		const expected = [...ALL_EFFECTS, 'gentleGlow'].sort();
 		expect(Object.keys(COLLECTION).sort()).toEqual(expected);
 		expect(COLLECTION_SIZE).toBe(expected.length);
 	});
@@ -107,7 +106,7 @@ describe('Director requests', () => {
 	const stubCtx = () =>
 		({
 			scene: { reducedMotion: false, updatables: new Set(), keyLight: {}, fillLight: {}, rimLight: {}, scene: {}, setVignetteBoost() {}, envTexture: () => null },
-			machine: { group: { position: { clone: () => ({}) }, rotation: { clone: () => ({}) } }, buttonGroup: { position: { clone: () => ({}) }, rotation: { clone: () => ({}) }, scale: { clone: () => ({}) } }, backdrop: {}, mechSpeed: 1, resetToIdle() {} },
+			machine: { group: { position: { clone: () => ({}) }, rotation: { clone: () => ({}) }, scale: { clone: () => ({}) } }, buttonGroup: { position: { clone: () => ({}) }, rotation: { clone: () => ({}) }, scale: { clone: () => ({}) } }, backdrop: {}, mechSpeed: 1, resetToIdle() {} },
 			audio: { isReady: () => true, ready: async () => true, play() {}, preload() {}, stopAllLoops() {}, stopAllTracks() {} },
 			particles: { clear() {} },
 			lightning: { clear() {} }

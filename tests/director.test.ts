@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
-import { Director, CALM_EFFECTS, TRACKED } from '../src/effects/director';
+import { ALL_EFFECTS, Director, CALM_EFFECTS, TRACKED } from '../src/effects/director';
+import { ALL_SEASONAL, currentSeason } from '../src/luck/season';
 import { QUIPS } from '../src/ui/quips';
 import type { EffectContext } from '../src/types';
 
@@ -48,6 +49,42 @@ describe('Director', () => {
 	});
 });
 
+describe('Seasonal effects', () => {
+	it('December, in local time, is winter; ?season= overrides either way', () => {
+		expect(currentSeason(new Date(2026, 11, 1, 0, 5), '')).toBe('winter');
+		expect(currentSeason(new Date(2026, 11, 31, 23, 55), '')).toBe('winter');
+		expect(currentSeason(new Date(2026, 10, 30, 23, 55), '')).toBeNull();
+		expect(currentSeason(new Date(2027, 0, 1, 0, 0), '')).toBeNull();
+		expect(currentSeason(new Date(2026, 5, 1), '?season=winter')).toBe('winter');
+		expect(currentSeason(new Date(2026, 11, 5), '?season=off')).toBeNull();
+	});
+
+	it('are left out of the bag out of season but stay replayable', () => {
+		const director = new Director(dummyCtx, null);
+		for (const name of ALL_SEASONAL) {
+			expect(director.names).not.toContain(name);
+			expect(director.knows(name), name).toBe(true);
+		}
+	});
+
+	it('join the bag in season, dealt into the first few slots of every cycle', () => {
+		const director = new Director(dummyCtx, 'winter');
+		const n = director.names.length;
+		for (const name of ALL_SEASONAL) expect(director.names).toContain(name);
+		for (let c = 0; c < 20; c++) {
+			const cycle: string[] = [];
+			for (let i = 0; i < n; i++) {
+				const name = director._next();
+				director.last = name;
+				cycle.push(name);
+			}
+			expect([...cycle].sort()).toEqual([...director.names].sort());
+			// the repeat guard can rotate one slot to the end of a cycle
+			for (const name of ALL_SEASONAL) expect(cycle.indexOf(name), `cycle ${c}: ${cycle.join(',')}`).toBeLessThan(6);
+		}
+	});
+});
+
 describe('TRACKED (the director\'s map of standalone soundtracks)', () => {
 	it('matches every effect module\'s sound export', async () => {
 		const glob = import.meta.glob('../src/effects/*.ts');
@@ -66,8 +103,7 @@ describe('TRACKED (the director\'s map of standalone soundtracks)', () => {
 
 describe('QUIPS', () => {
 	it('every effect has a quip and every quip has an effect', () => {
-		const director = new Director(dummyCtx);
-		expect(Object.keys(QUIPS).sort()).toEqual([...director.names].sort());
+		expect(Object.keys(QUIPS).sort()).toEqual([...ALL_EFFECTS].sort());
 	});
 
 	it('quips are two short lines', () => {
@@ -106,9 +142,9 @@ function stubCtx(): EffectContext {
 		machine: {
 			mechSpeed: 1,
 			resetToIdle: vi.fn(),
-			group: { position: vec(), rotation: vec() },
+			group: { position: vec(), rotation: vec(), scale: vec() },
 			buttonGroup: { position: vec(), rotation: vec(), scale: vec(), parent: null },
-			backdrop: { visible: true, material: { userData: {} } }
+			backdrop: { visible: true, parent: null, material: { userData: {} } }
 		},
 		particles: { clear: vi.fn() },
 		audio: { play: vi.fn(), preload: vi.fn(), ready: vi.fn(async () => true), isReady: vi.fn(() => true), stopAllLoops: vi.fn(), stopAllTracks: vi.fn() },
